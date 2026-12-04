@@ -1,0 +1,8 @@
+{
+  "name": "3D Layout Preview",
+  "description": "Static 3D warehouse and rack layout viewer for client presentations with automatic per-device optimization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "backgroundColor": "#ffffff",
+  "camera": {
+    "fov": 45,
+    "near": 0.05,
+    "far": 5000,
+    "initialAzimuthDeg": 38,
+    "initialElevationDeg": 26,
+    "fitPadding": 1.35
+  },
+  "lighting": {
+    "hemisphereSky": "#f8fafc",
+    "hemisphereGround": "#cbd5e1",
+    "hemisphereIntensity": 0.85,
+    "keyColor": "#fffaf0",
+    "keyIntensity": 1.35,
+    "keyPosition": [18, 28, 16],
+    "fillColor": "#e2e8f0",
+    "fillIntensity": 0.65,
+    "fillPosition": [-18, 14, -12],
+    "rimColor": "#ffffff",
+    "rimIntensity": 0.45,
+    "rimPosition": [0, 16, -24],
+    "envIntensity": 0.65,
+    "exposure": 1.05
+  },
+  "deviceTiers": {
+    "softwareGlTier": "low",
+    "mobileDefaultTier": "low",
+    "tabletDefaultTier": "mid",
+    "low": {
+      "maxRamGb": 3,
+      "maxCores": 4,
+      "maxTextureSize": 4096
+    },
+    "mid": {
+      "maxRamGb": 8,
+      "maxCores": 8,
+      "maxTextureSize": 8192
+    }
+  },
+  "qualityPresets": {
+    "low": {
+      "label": "Low",
+      "maxPixelRatio": 1,
+      "antialias": false,
+      "shadows": false,
+      "shadowMapSize": 512,
+      "maxTextureSize": 1024,
+      "maxTriangles": 150000,
+      "simplifyRatio": 0.45,
+      "enableInstancing": true,
+      "enableMerge": true,
+      "minInstancesForInstancing": 4,
+      "damping": true
+    },
+    "mid": {
+      "label": "Medium",
+      "maxPixelRatio": 1.5,
+      "antialias": true,
+      "shadows": false,
+      "shadowMapSize": 1024,
+      "maxTextureSize": 2048,
+      "maxTriangles": 600000,
+      "simplifyRatio": 0.75,
+      "enableInstancing": true,
+      "enableMerge": true,
+      "minInstancesForInstancing": 4,
+      "damping": true
+    },
+    "high": {
+      "label": "High",
+      "maxPixelRatio": 2,
+      "antialias": true,
+      "shadows": false,
+      "shadowMapSize": 2048,
+      "maxTextureSize": 4096,
+      "maxTriangles": 3000000,
+      "simplifyRatio": 1.0,
+      "enableInstancing": true,
+      "enableMerge": false,
+      "minInstancesForInstancing": 8,
+      "damping": true
+    }
+  },
+  "lodSuffixes": {
+    "low": ["_low", "-low"],
+    "mid": ["_med", "_mid", "_medium", "-med", "-mid", "-medium"],
+    "high": ["_high", "-high"]
+  },
+  "limits": {
+    "maxFileSizeBytes": 1073741824,
+    "largeFileThresholdBytes": 209715200
+  }
+}

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>3D Layout Preview</title>
+    <meta name="description" content="Static 3D warehouse and rack layout viewer for client presentations with automatic per-device optimization." />
+    <meta property="og:title" content="3D Layout Preview" />
+    <meta property="og:description" content="Static 3D warehouse and rack layout viewer for client presentations with automatic per-device optimization." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='1.8'%3E%3Cpath d='M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z'/%3E%3Cpath d='m3.3 7 8.7 5 8.7-5M12 22V12'/%3E%3C/svg%3E"
+    />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="app" class="viewport-shell">
+      <div id="canvas-mount" class="canvas-mount" aria-label="Area tampilan 3D"></div>
+
+      <!-- Info model minimalis di pojok kiri atas -->
+      <header id="model-info" class="model-info hidden" aria-live="polite">
+        <span id="info-name" class="info-name"></span>
+        <span class="info-sep" aria-hidden="true">·</span>
+        <span id="info-size" class="tabular"></span>
+        <span class="info-sep" aria-hidden="true">·</span>
+        <span id="info-tris" class="tabular"></span>
+        <span class="info-sep" aria-hidden="true">·</span>
+        <span id="info-tier"></span>
+      </header>
+
+      <!-- Area drop awal (tampil saat belum ada model) -->
+      <section id="dropzone" class="dropzone" aria-label="Muat model 3D">
+        <div class="dropzone-card">
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+              <path d="m3.3 7 8.7 5 8.7-5" />
+              <path d="M12 22V12" />
+            </svg>
+          </div>
+          <h1 class="dropzone-title">3D Layout Preview</h1>
+          <p class="dropzone-desc">
+            Tarik dan lepas file atau folder layout 3D ke sini.<br />
+            Mendukung GLB, GLTF (+ .bin &amp; tekstur), OBJ, FBX, STL, PLY, DAE, 3MF, serta file kompres (.zip, .gz) hingga 1 GB.
+          </p>
+          <div class="dropzone-actions">
+            <button id="btn-pick-file" type="button" class="btn-primary">Pilih File</button>
+            <button id="btn-pick-folder" type="button" class="btn-secondary">Pilih Folder</button>
+          </div>
+          <button id="btn-open-receive" type="button" class="btn-link">
+            Terima layout dari perangkat lain (kode / link)
+          </button>
+          <p class="dropzone-note">
+            Diproses 100% lokal di browser. Tidak ada data dikirim ke server.
+          </p>
+        </div>
+      </section>
+
+      <!-- Overlay saat dragging file di atas layar -->
+      <div id="drag-overlay" class="drag-overlay hidden" aria-hidden="true">
+        <div class="drag-overlay-box">
+          <span>Lepas file atau folder untuk memuat layout 3D</span>
+        </div>
+      </div>
+
+      <!-- Indikator progress muat & optimasi -->
+      <section id="progress-panel" class="progress-panel hidden" role="status" aria-live="polite">
+        <div class="progress-card">
+          <div class="progress-header">
+            <span id="progress-stage" class="progress-stage">Memuat model...</span>
+            <span id="progress-pct" class="progress-pct tabular">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <p id="progress-detail" class="progress-detail"></p>
+        </div>
+      </section>
+
+      <!-- Pesan error / fallback memori -->
+      <section id="error-panel" class="error-panel hidden" role="alert">
+        <div class="error-card">
+          <h2 id="error-title" class="error-title">Gagal memuat model</h2>
+          <p id="error-message" class="error-message"></p>
+          <div class="error-actions">
+            <button id="btn-retry-low" type="button" class="btn-primary hidden">Muat Versi Low</button>
+            <button id="btn-error-pick" type="button" class="btn-secondary">Pilih File Lain</button>
+            <button id="btn-error-close" type="button" class="btn-ghost">Tutup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Sync ke Perangkat Lain (Pengirim) -->
+      <section id="sync-panel" class="modal-panel hidden" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="sync-title" class="modal-title">Sync ke Perangkat Lain</h2>
+            <button id="btn-sync-close" type="button" class="btn-ghost btn-sm" aria-label="Tutup">Tutup</button>
+          </div>
+          <p class="modal-desc">
+            Buka link atau masukkan kode di bawah pada HP / perangkat lain saat halaman ini tetap terbuka.
+          </p>
+          <div class="sync-code-box">
+            <span class="sync-label">Kode Sync</span>
+            <div class="sync-code-row">
+              <strong id="sync-code-text" class="sync-code tabular">------</strong>
+              <button id="btn-copy-code" type="button" class="btn-secondary btn-sm">Salin Kode</button>
+            </div>
+          </div>
+          <div class="sync-link-box">
+            <span class="sync-label">Link Langsung</span>
+            <div class="sync-link-row">
+              <input id="sync-link-input" type="text" class="text-input tabular" readonly />
+              <button id="btn-copy-link" type="button" class="btn-primary btn-sm">Salin Link</button>
+            </div>
+          </div>
+          <label class="sync-option">
+            <input id="chk-sync-optimized" type="checkbox" checked />
+            <span>Kirim versi ringan teroptimasi (lebih cepat di HP)</span>
+          </label>
+          <p id="sync-status" class="sync-status" role="status">Menyiapkan koneksi sync...</p>
+        </div>
+      </section>
+
+      <!-- Modal Terima dari Perangkat Lain / URL (Penerima) -->
+      <section id="receive-panel" class="modal-panel hidden" role="dialog" aria-modal="true" aria-labelledby="receive-title">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 id="receive-title" class="modal-title">Terima dari Perangkat Lain</h2>
+            <button id="btn-receive-close" type="button" class="btn-ghost btn-sm" aria-label="Tutup">Tutup</button>
+          </div>
+          <div class="receive-section">
+            <label for="receive-code-input" class="sync-label">Masukkan Kode Sync dari perangkat pengirim</label>
+            <div class="sync-link-row">
+              <input
+                id="receive-code-input"
+                type="text"
+                class="text-input tabular uppercase-input"
+                placeholder="Contoh: A7K2P9"
+                maxlength="12"
+                autocomplete="off"
+              />
+              <button id="btn-receive-connect" type="button" class="btn-primary btn-sm">Hubungkan</button>
+            </div>
+          </div>
+          <div class="receive-divider"><span>atau</span></div>
+          <div class="receive-section">
+            <label for="receive-url-input" class="sync-label">Muat dari URL file langsung (.glb, .zip, .gz)</label>
+            <div class="sync-link-row">
+              <input
+                id="receive-url-input"
+                type="url"
+                class="text-input"
+                placeholder="https://.../layout.glb"
+              />
+              <button id="btn-receive-url" type="button" class="btn-secondary btn-sm">Muat URL</button>
+            </div>
+          </div>
+          <p id="receive-status" class="sync-status"></p>
+        </div>
+      </section>
+
+      <!-- Dock kontrol minimalis di bawah tengah -->
+      <nav id="control-dock" class="control-dock hidden" aria-label="Kontrol tampilan 3D">
+        <div class="dock-inner">
+          <div class="quality-group" role="group" aria-label="Kualitas tampilan">
+            <button type="button" class="quality-btn active" data-quality="auto">Auto</button>
+            <button type="button" class="quality-btn" data-quality="low">Low</button>
+            <button type="button" class="quality-btn" data-quality="mid">Medium</button>
+            <button type="button" class="quality-btn" data-quality="high">High</button>
+          </div>
+          <span class="dock-divider" aria-hidden="true"></span>
+          <button id="btn-reset-view" type="button" class="dock-btn" title="Reset posisi kamera">Reset View</button>
+          <button id="btn-sync-device" type="button" class="dock-btn" title="Kirim layout ini ke HP atau perangkat lain">Sync Perangkat</button>
+          <button id="btn-export-glb" type="button" class="dock-btn" title="Unduh hasil optimasi sebagai GLB">Ekspor GLB</button>
+          <button id="btn-change-model" type="button" class="dock-btn" title="Muat file lain">Ganti File</button>
+        </div>
+      </nav>
+
+      <!-- Input file tersembunyi -->
+      <input id="file-input" type="file" multiple hidden />
+      <input id="folder-input" type="file" webkitdirectory directory multiple hidden />
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
