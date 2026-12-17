@@ -22,6 +22,12 @@ README.md
 4. Pilih branch `main` dan folder `/ (root)`, lalu klik **Save**.
 5. Setelah beberapa saat, aplikasi langsung aktif di `https://username.github.io/nama-repo/`. Semua path bersifat relatif sehingga aman di subfolder.
 
+## Menyimpan Model di Repo
+
+1. Taruh model di folder `models/`, mis. `models/gudang-a.glb`. Model dengan file pendukung (`.gltf` + `.bin` + tekstur, `.obj` + `.mtl`) masuk satu subfolder, mis. `models/gudang-b/`.
+2. Commit dan push ke `main`. Daftar `models/models.json` dibuat otomatis saat deploy (Settings → Pages → Source: **GitHub Actions**).
+3. Buka `.../Layout-3D-preview/?layout=gudang-a`. Tanpa `?layout=`, layout pertama (urut abjad) yang dimuat.
+
 ## Cara Pakai
 
 - **Desktop**: Tarik dan lepas (drag & drop) file atau folder model 3D langsung ke halaman. Bisa memilih beberapa file sekaligus (misalnya `.gltf` + `.bin` + folder tekstur, atau `.obj` + `.mtl` + tekstur).

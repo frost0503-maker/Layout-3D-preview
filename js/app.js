@@ -1048,6 +1048,49 @@ async function loadFromUrl(rawUrl) {
   }
 }
 
+// Memuat layout yang tersimpan di folder models/ pada repo.
+async function loadFromRepo(wanted) {
+  let layout;
+  try {
+    const res = await fetch('./models/models.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const { layouts = [] } = await res.json();
+    layout = wanted ? layouts.find((l) => l.name === wanted) : layouts[0];
+  } catch {
+    return;
+  }
+  if (!layout) {
+    if (wanted) showError('Layout tidak ditemukan', `"${wanted}" tidak ada di folder models/.`);
+    return;
+  }
+
+  // Unduh hanya varian _low/_med/_high yang cocok dengan perangkat (jika tersedia).
+  const suffixes = state.settings.lodSuffixes;
+  const tierOf = (path) => {
+    const stem = path.toLowerCase().replace(/\.gz$/, '').replace(/\.[^./]+$/, '');
+    return Object.keys(suffixes).find((t) => suffixes[t].some((s) => stem.endsWith(s))) || null;
+  };
+  const tier = getEffectiveTier();
+  const hasTier = layout.files.some((p) => tierOf(p) === tier);
+  const paths = hasTier ? layout.files.filter((p) => [tier, null].includes(tierOf(p))) : layout.files;
+
+  try {
+    const files = [];
+    for (const [i, path] of paths.entries()) {
+      setProgress(5 + Math.round((i / paths.length) * 90), 'Mengunduh layout...', path);
+      const res = await fetch(`./models/${path.split('/').map(encodeURIComponent).join('/')}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} untuk ${path}`);
+      const file = new File([await res.blob()], path.split('/').pop());
+      file._relativePath = path;
+      files.push(file);
+    }
+    await loadFiles(files);
+  } catch (err) {
+    hideProgress();
+    showError('Gagal memuat layout dari repo', err?.message || 'Periksa koneksi internet.');
+  }
+}
+
 async function bootstrap() {
   state.settings = await loadSettings();
   state.deviceInfo = detectDevice(state.settings);
@@ -1072,6 +1115,8 @@ async function bootstrap() {
     await connectAndReceive(syncCode);
   } else if (modelUrl) {
     await loadFromUrl(modelUrl);
+  } else {
+    await loadFromRepo(params.get('layout'));
   }
 }
 
